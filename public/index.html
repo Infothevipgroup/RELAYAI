@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RelayDesk</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar" aria-label="Conversations">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>RelayDesk<small>Local workspace</small></span></div>
+    <div class="project-controls">
+      <div class="project-heading">
+        <label for="project-filter">Projects</label>
+        <div><button class="sidebar-icon" id="project-settings" aria-label="Project settings" title="Project settings">⚙</button><button class="sidebar-icon" id="project-new" aria-label="New project" title="New project">＋</button></div>
+      </div>
+      <select id="project-filter"><option value="all">All chats</option></select>
+    </div>
+    <button class="new-chat" id="new-chat"><span aria-hidden="true">＋</span> New chat</button>
+    <div class="sidebar-heading"><h2>Conversations</h2><button class="sidebar-icon" id="import-chat" title="Import a text or Markdown transcript" aria-label="Import transcript">↑</button></div>
+    <input id="import-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+    <nav id="threads" class="threads"></nav>
+    <div class="sidebar-footer">
+      <button id="manage" class="connections-button"><span class="connection-icon" aria-hidden="true">⇄</span><span>Connections<small id="connection-count">No connections</small></span><span class="chevron" aria-hidden="true">›</span></button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div class="heading-wrap">
+        <button id="show-sidebar" class="button compact mobile-only" aria-label="Toggle conversation list" aria-expanded="false">☰</button>
+        <div><p class="eyebrow">Conversation</p><h1 id="title">New chat</h1></div>
+      </div>
+      <div class="top-actions">
+        <button id="project-open" class="button">Project</button>
+        <button id="fork" class="button" disabled><span aria-hidden="true">⑂</span> Fork</button>
+        <button id="export" class="button" disabled><span aria-hidden="true">↓</span> Export</button>
+        <button id="show-checkpoint" class="button compact mobile-checkpoint" aria-controls="checkpoint-panel" aria-expanded="false">Notes</button>
+      </div>
+    </header>
+
+    <div class="conversation" id="conversation" aria-label="Transcript">
+      <div class="transcript" id="transcript"></div>
+      <section id="welcome" class="welcome">
+        <div class="welcome-icon" aria-hidden="true">⇄</div>
+        <h2>Start a conversation</h2>
+        <p>Pick a model for your next message. You can switch connections at any point in the thread.</p>
+        <div class="quick-start" id="quick-start">
+          <button class="quick-card" id="quick-chatgpt"><span class="quick-symbol gpt" aria-hidden="true">◎</span><span><strong>ChatGPT plan</strong><small>Sign in with OpenAI</small></span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+          <button class="quick-card" id="quick-ollama"><span class="quick-symbol ollama" aria-hidden="true">◉</span><span><strong>Ollama</strong><small>Connect a local model</small></span><span class="quick-arrow" aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+    </div>
+
+    <div class="composer-area">
+      <div id="status" class="status" role="status" hidden></div>
+      <section id="limit-options" class="limit-options" aria-labelledby="limit-title" hidden>
+        <div class="limit-heading"><h2 id="limit-title"></h2><a id="limit-usage-link" class="form-link" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer" hidden>View ChatGPT usage ↗</a></div>
+        <p id="limit-detail" role="status"></p>
+        <div id="limit-choices"></div>
+      </section>
+      <div id="pending-actions" class="pending-actions" hidden>
+        <button id="resume-web" class="button" type="button" hidden>Resume website handoff</button>
+        <button id="discard-prompt" class="button" type="button">Discard pending prompt</button>
+      </div>
+      <form class="composer" id="composer">
+        <div class="repo-attachment" id="repo-attachment" hidden><span id="repo-attachment-name"></span><button type="button" class="button compact" id="drop-attachment" aria-label="Remove file from this prompt">×</button></div>
+        <label class="sr-only" for="prompt">Message</label>
+        <textarea id="prompt" rows="2" maxlength="120000" placeholder="Write a message…"></textarea>
+        <div class="composer-actions">
+          <div class="selectors">
+            <label class="sr-only" for="account">Account</label>
+            <select id="account"><option value="">Choose account</option></select>
+            <label class="sr-only" for="model">Model</label>
+            <select id="model"><option value="">Choose model</option></select>
+          </div>
+          <div class="send-actions">
+            <button type="button" class="button" id="load-models" title="Load models for this connection">Models</button>
+            <button class="primary" type="submit" id="send">Send <span aria-hidden="true">↑</span></button>
+          </div>
+        </div>
+      </form>
+      <div class="composer-caption"><span><span class="local-dot" aria-hidden="true"></span> History stored on this device</span><span id="route-note">Select a connection to send</span></div>
+    </div>
+  </main>
+
+  <aside class="checkpoint-panel" id="checkpoint-panel" aria-labelledby="checkpoint-title">
+    <div class="panel-top"><span class="panel-icon" aria-hidden="true">≡</span><h2 id="checkpoint-title">Checkpoint</h2></div>
+    <p>Keep verified facts, sources, decisions, and the next step here. The selected model receives these notes with your message.</p>
+    <label class="sr-only" for="checkpoint">Checkpoint notes</label>
+    <textarea id="checkpoint" placeholder="Goal&#10;&#10;Verified facts &amp; sources&#10;&#10;Decisions&#10;&#10;Next step" maxlength="25000" rows="11"></textarea>
+    <div class="checkpoint-actions"><span id="checkpoint-status" role="status"></span><button class="button" id="save-checkpoint">Save notes</button></div>
+    <hr>
+    <h3>Context sent</h3>
+    <label class="context-option"><input type="radio" name="context" value="recent" checked><span><strong>Recent messages</strong><small>Checkpoint and up to 12 messages</small></span></label>
+    <label class="context-option"><input type="radio" name="context" value="all"><span><strong>Full conversation</strong><small>Checkpoint and every message</small></span></label>
+    <p class="context-footer" id="context-status">The full transcript stays in this conversation.</p>
+  </aside>
+
+  <dialog id="project-dialog" aria-labelledby="project-title">
+    <div class="dialog-header"><h2 id="project-title">Project settings</h2><button class="button compact" id="close-project" aria-label="Close project settings">×</button></div>
+    <label class="web-field" id="assign-project-field">Current chat’s project<select id="assign-project"></select></label>
+    <form id="project-form">
+      <label class="web-field">Project name<input id="project-name" maxlength="80" required></label>
+      <label class="web-field">Local Git repository<input id="project-path" maxlength="1500" placeholder="C:\Projects\my-repo" spellcheck="false"></label>
+      <p class="form-help">Enter a full folder path to browse files from this project’s chats. You can also create a project without a repository.</p>
+      <p class="form-status" id="project-status" role="status" hidden></p>
+      <div class="form-actions"><button class="primary" type="submit" id="save-project">Save project</button></div>
+    </form>
+  </dialog>
+  <dialog id="repo-dialog" class="repo-dialog" aria-labelledby="repo-title">
+    <div class="dialog-header"><div class="repo-title-wrap"><p class="eyebrow">Linked repository</p><h2 id="repo-title"></h2><p id="repo-location" class="form-help"></p></div><button class="button compact" id="close-repo" aria-label="Close repository">×</button></div>
+    <div class="repo-body">
+      <section class="repo-list-panel" aria-label="Repository files">
+        <form id="repo-search-form"><label class="sr-only" for="repo-search">Filter repository files</label><input id="repo-search" type="search" placeholder="Filter files"><button type="submit" class="button">Find</button></form>
+        <p id="repo-count" class="form-help" role="status"></p>
+        <nav id="repo-files" aria-label="Matching files"></nav>
+      </section>
+      <section class="repo-editor-panel" aria-label="File editor">
+        <p class="form-status" id="repo-status" role="status" hidden></p>
+        <p class="repo-empty" id="repo-empty">Select a file to read, attach, or edit.</p>
+        <div id="repo-editor" hidden>
+          <div class="repo-file-header"><h3 id="repo-file-name"></h3><button class="button" id="reload-file">Reload</button></div>
+          <label class="sr-only" for="repo-source">File contents</label>
+          <textarea id="repo-source" rows="17" spellcheck="false" wrap="off"></textarea>
+          <div class="repo-editor-actions">
+            <button type="button" class="button" id="attach-repo">Use as context</button>
+            <button type="button" class="button" id="request-edit">Ask AI to edit</button>
+            <button type="button" class="primary" id="review-repo">Review changes</button>
+          </div>
+        </div>
+        <div id="repo-review" hidden>
+          <h3 id="repo-review-title">Review file change</h3>
+          <div class="repo-compare">
+            <label class="web-field" for="repo-before">Current file<textarea id="repo-before" rows="15" wrap="off" readonly></textarea></label>
+            <label class="web-field" for="repo-after">Proposed file<textarea id="repo-after" rows="15" wrap="off" readonly></textarea></label>
+          </div>
+          <div class="repo-editor-actions"><button class="button" id="back-repo">Back to editor</button><button class="primary" id="apply-repo">Apply to repository</button></div>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="connection-dialog" aria-labelledby="connection-title">
+    <div class="dialog-header"><div><p class="eyebrow">Workspace settings</p><h2 id="connection-title">Connections</h2></div><button class="button compact" id="close-connections" aria-label="Close connections">×</button></div>
+    <div id="connection-list" class="connection-list"></div>
+    <form id="connection-form">
+      <h3 id="connection-form-title">Add a connection</h3>
+      <label>Provider<select id="provider" required>
+        <option value="chatgpt">ChatGPT plan</option>
+        <option value="claude_web">Claude subscription (website)</option>
+        <option value="gemini_agy">Gemini subscription (Antigravity)</option><option value="gemini_web">Gemini subscription (website)</option>
+        <option value="claude">Claude API</option><option value="gemini">Gemini API</option>
+        <option value="kimi_code">Kimi Code membership</option><option value="kimi">Kimi API</option><option value="ollama">Ollama</option><option value="openai">OpenAI API</option>
+      </select></label>
+      <p class="form-help" id="provider-help"></p>
+      <a id="provider-website" class="form-link" target="_blank" rel="noopener noreferrer" hidden>Open sign-in website ↗</a>
+      <div id="antigravity-setup" class="web-actions" hidden>
+        <button type="button" class="button" id="agy-signin">Sign in with Google</button>
+        <a class="button web-link" href="https://antigravity.google/download" target="_blank" rel="noopener noreferrer">Get Google’s CLI ↗</a>
+      </div>
+      <div id="connection-fields" hidden>
+        <label>Account label<input id="account-label" maxlength="80" placeholder="e.g. Personal"></label>
+        <label id="key-field">API key<input id="key" type="password" maxlength="1000" autocomplete="off"></label>
+        <label id="port-field">Local port<input id="port" type="number" min="1" max="65535" value="11434"></label>
+        <label id="default-model-field">Default model ID<input id="default-model" maxlength="200" placeholder="Optional. Load models after saving."></label>
+      </div>
+      <p class="form-status" id="connection-status" role="status" hidden></p>
+      <div class="form-actions"><button type="button" class="button" id="cancel-edit" hidden>Cancel edit</button><button type="submit" class="primary" id="save-connection">Continue with ChatGPT</button></div>
+    </form>
+  </dialog>
+  <dialog id="web-dialog" aria-labelledby="web-title">
+    <div class="dialog-header">
+      <div><p class="eyebrow">Website handoff</p><h2 id="web-title">Continue on provider website</h2></div>
+      <button class="button compact" id="close-web" aria-label="Close handoff">×</button>
+    </div>
+    <p class="form-help">Open the provider and sign in to the account you want to use. Paste the prepared prompt into its chat, then bring the reply back here.</p>
+    <label class="web-field">Prepared prompt<textarea id="web-prompt" rows="6" readonly></textarea></label>
+    <div class="web-actions">
+      <button class="button" id="copy-web">Copy prompt</button>
+      <a class="button web-link" id="open-web" target="_blank" rel="noopener noreferrer">Open website ↗</a>
+      <button class="button" type="button" id="website-limit">Website limit reached</button>
+    </div>
+    <form id="web-form">
+      <label class="web-field">Provider reply<textarea id="web-reply" rows="5" maxlength="120000" placeholder="Paste the reply here…" required></textarea></label>
+      <p class="form-status" id="web-status" role="status" hidden></p>
+      <div class="form-actions"><button class="primary" id="save-web" type="submit">Save reply to chat</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
